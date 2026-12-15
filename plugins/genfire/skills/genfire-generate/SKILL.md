@@ -45,6 +45,10 @@ genfire cost video "<prompt>" -m video.veo_3_1 -d 8
 
 Show the estimate to the user before submitting if the cost is non-trivial (>50 credits). Skip this for cheap operations like single images.
 
+The estimate returns a quote token. Pass it on the generate call (`--quote <token>`) to be charged at most that quote; quotes last 10 minutes. With `--json`, read it from the output.
+
+**Never bill twice.** Give every billable job its own `--idempotency-key <key>` (a job id plus the shot number works). If the command dies or times out, rerun it with the SAME key and the same flags: you get the run already going, not a second charge. With `--json`, a failed run exits non-zero.
+
 ## Run the generation
 
 ### Image
@@ -86,8 +90,12 @@ genfire generate video "<prompt>" -m <model> -d <seconds> -o <output_path>
 Video generations are async and can take 30s-5min. The CLI auto-polls. To run async without waiting:
 ```bash
 genfire generate video "..." -m video.veo_3_1 --no-wait
-# returns a run_id; poll later with `genfire runs get <id>`
+# returns a run_id; wait on it later with `genfire runs wait <id>`
 ```
+
+A run that is `queued` or `processing` is still working. Wait on its run id (`genfire runs wait <id>`); never resubmit to "unstick" it.
+
+**Happy Wan** (`video.happy_wan`; higher-fidelity tier `video.happy_wan_prime`) renders 2-45s in one pass with native sound: dialogue with lip-sync, sound effects and music, several cuts in one generation if the prompt describes them. 480p/720p/1080p (default 720p); `-a` adaptive, 21:9, 16:9, 4:3, 1:1, 3:4 or 9:16. Start frame `-i`, end frame `--end-image`; either works alone, or use both to pin the first and last frame. References: up to 50 `--ref-image`, 10 `--ref-video` (45s total) and 10 `--ref-audio`, cited in the prompt by position ("Image 1", "Video 1", "Audio 1"). Edit a clip with `-m video.happy_wan_edit --source-video <clip>` (prompt = the change) or continue one with `-m video.happy_wan_extend --source-video <clip> -d <new seconds>`. Both bill the source clip's seconds too, so quote with the source attached. No seed. A 6s 720p clip takes several minutes to render, so use `--no-wait` for batches and wait on the run ids.
 
 ### Speech, music, SFX
 
